@@ -4,6 +4,7 @@ import { authGuard, rolesGuard, runGuards } from "../src/guards";
 
 const emptyContext: RouteContext = {
   path: "/",
+  pattern: "/",
   search: "",
   hash: "",
   params: {},
@@ -125,6 +126,7 @@ describe("authGuard", () => {
     await expect(
       guard({
         path: "/admin/users",
+        pattern: "/admin/users",
         search: "?tab=roles",
         hash: "#top",
         params: {},

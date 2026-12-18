@@ -172,6 +172,32 @@ describe("useRouter", () => {
     expect(screen.getByTestId("id").textContent).toBe("42");
   });
 
+  it("returns the matched pattern", async () => {
+    window.history.replaceState({}, "", "/teams/7/users/42");
+    const router = trackRouter(
+      createRouter({
+        routes: [
+          {
+            prefix: "/teams/:teamId",
+            children: [
+              {
+                path: "/users/:id",
+                component: () => {
+                  const { pattern } = useRouter();
+                  return <span data-testid="pattern">{pattern}</span>;
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    await act(async () => {
+      render(<RouterProvider router={router} />);
+    });
+    expect(screen.getByTestId("pattern").textContent).toBe("/teams/:teamId/users/:id");
+  });
+
   it("exposes push and re-renders on state change", async () => {
     const NavButton = () => {
       const { push, path } = useRouter();

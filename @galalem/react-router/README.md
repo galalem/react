@@ -478,7 +478,7 @@ You can migrate one section at a time.
 | `RouterProvider` | Mounts the router in your React tree |
 | `Link` | Anchor that navigates without a page reload |
 | `NavLink` | `Link` with `isActive` awareness, `activeClassName`, and `aria-current` |
-| `useRouter()` | Access `push`, `replace`, `back`, `redirect`, `setMeta`, `setData`, `path`, `params`, `search`, `query`, `hash`, `data` |
+| `useRouter()` | Access `push`, `replace`, `back`, `redirect`, `setMeta`, `setData`, `path`, `pattern`, `params`, `search`, `query`, `hash`, `data` |
 | `router.redirect(fallback?)` | Reads `redirectUrl` from query, navigates there via replace (falls back to `fallback ?? "/"`) |
 | `router.setMeta(partial)` | Merges runtime metadata into the current route's meta; cleared on next navigation |
 | `router.setData(partial)` | Shallow-merges into the current route's `data`; cleared on next navigation |
