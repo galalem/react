@@ -168,6 +168,186 @@ describe("createRouter — layouts", () => {
   });
 });
 
+describe("createRouter — matched pattern", () => {
+  it("exposes the matched route's pattern alongside the concrete path", async () => {
+    window.history.replaceState({}, "", "/users/42");
+    const router = trackRouter(
+      createRouter({ routes: [{ path: "/users/:id", component: UserDetail }] }),
+    );
+    await flush();
+    expect(router.getState().path).toBe("/users/42");
+    expect(router.getState().pattern).toBe("/users/:id");
+  });
+
+  it("joins prefix() groups into the pattern", async () => {
+    window.history.replaceState({}, "", "/admin/teams/7/members/3");
+    const router = trackRouter(
+      createRouter({
+        routes: [
+          {
+            prefix: "/admin",
+            children: [
+              {
+                prefix: "/teams/:teamId",
+                children: [{ path: "/members/:memberId", component: UserDetail }],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    await flush();
+    expect(router.getState().pattern).toBe("/admin/teams/:teamId/members/:memberId");
+    expect(router.getState().params).toEqual({ teamId: "7", memberId: "3" });
+  });
+
+  it("follows first-match precedence when patterns overlap", async () => {
+    window.history.replaceState({}, "", "/users/new");
+    const router = trackRouter(
+      createRouter({
+        routes: [
+          { path: "/users/new", component: Dashboard },
+          { path: "/users/:id", component: UserDetail },
+        ],
+      }),
+    );
+    await flush();
+    expect(router.getState().pattern).toBe("/users/new");
+  });
+
+  it("is null before the initial navigation settles and on a 404", async () => {
+    window.history.replaceState({}, "", "/nope");
+    const router = trackRouter(
+      createRouter({ routes: [{ path: "/", component: Home }] }),
+    );
+    expect(router.getState().pattern).toBeNull();
+    await flush();
+    expect(router.getState().error).toBe(404);
+    expect(router.getState().pattern).toBeNull();
+  });
+
+  it("updates on push and resets to null when the next path matches nothing", async () => {
+    const router = trackRouter(
+      createRouter({
+        routes: [
+          { path: "/", component: Home },
+          { path: "/users/:id", component: UserDetail },
+        ],
+      }),
+    );
+    await flush();
+    expect(router.getState().pattern).toBe("/");
+    router.push("/users/9");
+    await flush();
+    expect(router.getState().pattern).toBe("/users/:id");
+    router.push("/missing");
+    await flush();
+    expect(router.getState().pattern).toBeNull();
+  });
+
+  it("reports the redirect target's pattern after a guard redirect", async () => {
+    const toLogin: Guard = () => ({ redirect: "/login" });
+    const router = trackRouter(
+      createRouter({
+        routes: [
+          { path: "/", component: Home },
+          { path: "/login", component: Login },
+          { path: "/private/:id", component: Dashboard, guards: [toLogin] },
+        ],
+      }),
+    );
+    router.push("/private/5");
+    await flush();
+    await flush();
+    expect(router.getState().path).toBe("/login");
+    expect(router.getState().pattern).toBe("/login");
+  });
+
+  it("keeps the pattern of a route that a guard rejects", async () => {
+    const deny: Guard = () => ({ deny: true });
+    const rateLimit: Guard = () => ({ error: 429 });
+    const router = trackRouter(
+      createRouter({
+        routes: [
+          { path: "/", component: Home },
+          { path: "/admin/:section", component: Admin, guards: [deny] },
+          { path: "/limited/:id", component: Dashboard, guards: [rateLimit] },
+        ],
+      }),
+    );
+    router.push("/admin/users");
+    await flush();
+    expect(router.getState().error).toBe(403);
+    expect(router.getState().pattern).toBe("/admin/:section");
+    router.push("/limited/1");
+    await flush();
+    expect(router.getState().error).toBe(429);
+    expect(router.getState().pattern).toBe("/limited/:id");
+  });
+
+  it("keeps the pattern when a data function throws", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    window.history.replaceState({}, "", "/reports/1");
+    const router = trackRouter(
+      createRouter({
+        routes: [
+          {
+            path: "/reports/:id",
+            component: Dashboard,
+            data: () => {
+              throw new Error("boom");
+            },
+          },
+        ],
+      }),
+    );
+    await flush();
+    expect(router.getState().error).toBe(500);
+    expect(router.getState().pattern).toBe("/reports/:id");
+    consoleError.mockRestore();
+  });
+
+  it("passes the pattern to guards and meta functions via RouteContext", async () => {
+    const seen: string[] = [];
+    const record: Guard = (ctx) => {
+      seen.push(ctx.pattern);
+      return true;
+    };
+    window.history.replaceState({}, "", "/shop/items/3");
+    const router = trackRouter(
+      createRouter({
+        routes: [
+          {
+            prefix: "/shop",
+            guards: [record],
+            children: [
+              {
+                path: "/items/:id",
+                component: Dashboard,
+                meta: (ctx) => ({ title: ctx.pattern }),
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    await flush();
+    expect(seen).toEqual(["/shop/items/:id"]);
+    expect(router.getState().meta.title).toBe("/shop/items/:id");
+  });
+
+  it("survives setMeta and setData", async () => {
+    window.history.replaceState({}, "", "/users/1");
+    const router = trackRouter(
+      createRouter({ routes: [{ path: "/users/:id", component: UserDetail }] }),
+    );
+    await flush();
+    router.setMeta({ title: "x" });
+    router.setData({ a: 1 });
+    expect(router.getState().pattern).toBe("/users/:id");
+  });
+});
+
 describe("createRouter — guards", () => {
   it("redirects to loginPath when auth is required and no user is present", async () => {
     const router = trackRouter(

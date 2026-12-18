@@ -123,6 +123,7 @@ export function createRouter(options: CreateRouterOptions): Router {
   let navigationGeneration = 0;
   let state: RouterState = {
     path: history.current(),
+    pattern: null,
     params: {},
     search: history.currentSearch(),
     query: parseQuery(history.currentSearch()),
@@ -168,6 +169,7 @@ export function createRouter(options: CreateRouterOptions): Router {
     if (!match) {
       setState({
         path,
+        pattern: null,
         params: {},
         search,
         query,
@@ -190,8 +192,9 @@ export function createRouter(options: CreateRouterOptions): Router {
     const guards = guardsByRoute.get(match.route)!;
     const user = options.auth ? (await options.auth.currentUser()) ?? null : null;
     if (generation !== navigationGeneration) return;
-    const context = {
+    const context: RouteContext = {
       path,
+      pattern: match.route.path,
       search,
       hash,
       params: match.params,
@@ -217,6 +220,7 @@ export function createRouter(options: CreateRouterOptions): Router {
           console.error(error);
           setState({
             path,
+            pattern: match.route.path,
             params: match.params,
             search,
             query,
@@ -233,6 +237,7 @@ export function createRouter(options: CreateRouterOptions): Router {
 
       setState({
         path,
+        pattern: match.route.path,
         params: match.params,
         search,
         query,
@@ -254,6 +259,7 @@ export function createRouter(options: CreateRouterOptions): Router {
     if ("deny" in result) {
       setState({
         path,
+        pattern: match.route.path,
         params: match.params,
         search,
         query,
@@ -269,6 +275,7 @@ export function createRouter(options: CreateRouterOptions): Router {
 
     setState({
       path,
+      pattern: match.route.path,
       params: match.params,
       search,
       query,

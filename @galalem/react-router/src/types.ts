@@ -4,6 +4,11 @@ export type RouteParams = Record<string, string>;
 
 export type RouteContext = {
   path: string;
+  /**
+   * The full pattern of the matched route, group prefixes included
+   * (`/users/:id`). Unlike `path`, it carries no param values.
+   */
+  pattern: string;
   search: string;
   hash: string;
   params: RouteParams;
@@ -162,6 +167,14 @@ export type CreateRouterOptions = {
 
 export type RouterState = {
   path: string;
+  /**
+   * The full pattern of the matched route, group prefixes included
+   * (`/users/:id`). Unlike `path`, it carries no param values, so it is safe
+   * to use as a page name for analytics or logging. `null` when no route
+   * matched (404) and before the initial navigation settles. A route whose
+   * guard or data function produced an error still has its pattern.
+   */
+  pattern: string | null;
   params: RouteParams;
   search: string;
   query: Record<string, string>;

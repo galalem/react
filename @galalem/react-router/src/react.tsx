@@ -131,6 +131,7 @@ export function RouterProvider({ router }: { router: Router }): ReactElement {
 
 export function useRouter(): Router & {
   path: string;
+  pattern: string | null;
   params: RouteParams;
   search: string;
   query: Record<string, string>;
@@ -148,6 +149,7 @@ export function useRouter(): Router & {
   return {
     ...router,
     path: state.path,
+    pattern: state.pattern,
     params: state.params,
     search: state.search,
     query: state.query,

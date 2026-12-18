@@ -10,6 +10,7 @@ const {
   push, replace, back, forward, reload, redirect, setMeta,
   // reactive URL state
   path,     // "/users/42"
+  pattern,  // "/users/:id" — the matched route, null on a 404
   params,   // { id: "42" }
   search,   // "?tab=roles"
   query,    // { tab: "roles" }
@@ -29,6 +30,8 @@ The path is just `location.pathname`. `params` come from the matcher — dynamic
 // URL: /users/42/posts/7
 // params: { id: "42", postId: "7" }
 ```
+
+`pattern` is the route that matched, with group prefixes joined in and no param values: `/users/:id` for both `/users/42` and `/users/7`. Use it wherever you need "which page is this" without entity ids — analytics page views, logs, per-route metrics. It's `null` when nothing matched (a 404) and before the first navigation settles. A route a guard rejects, or whose data function throws, keeps its pattern; check `error` to tell those apart from a rendered page.
 
 Params are URL-decoded automatically. `/search/hello%20world` matched against `/search/:q` gives `params.q === "hello world"`.
 
@@ -208,7 +211,8 @@ router.getState().path;
 
 ```ts
 const unsubscribe = router.subscribe((state) => {
-  analytics.trackPageView(state.path);
+  // `pattern` ("/users/:id") keeps entity ids out of analytics; `path` doesn't.
+  if (state.pattern) analytics.trackPageView(state.pattern);
 });
 ```
 
